@@ -1,19 +1,96 @@
-import { Component, EventEmitter, Output } from '@angular/core';
-import { FormsModule, NgForm } from '@angular/forms';
+import {ChangeDetectorRef ,Component, EventEmitter, inject, Output } from '@angular/core';
+import {
+  FormBuilder,
+  ReactiveFormsModule,
+  Validators,
+} from '@angular/forms';
+
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { AnimalsService } from '../../services/animals.service';
+import { HistorialCerquesService } from '../../services/historial-cerques.service';
+import { cercaAnimalsValidator } from '../../validators/cerca-animals.validator';
+
 import { FiltresAnimals } from '../../models/animal.model';
-@Component({ selector: 'app-filtres-animals', standalone: true, imports: [FormsModule], templateUrl: './filtres-animals.component.html', styleUrl: './filtres-animals.component.scss' })
+
+
+@Component({
+  selector: 'app-filtres-animals',
+  standalone: true,
+  imports: [ReactiveFormsModule],
+  templateUrl: './filtres-animals.component.html',
+  styleUrl: './filtres-animals.component.scss',
+})
 export class FiltresAnimalsComponent {
-  text = '';
-  categoria = '';
+  private readonly fb = inject(FormBuilder).nonNullable;
+
   @Output() aplicarFiltres = new EventEmitter<FiltresAnimals>();
-  aplica(formulari: NgForm): void {
-    if (formulari.invalid || this.text.trim().length < 3) return;
-    this.aplicarFiltres.emit({ text: this.text.trim(), categoria: this.categoria });
+
+  private readonly animalsService = inject(AnimalsService);
+  private readonly canviDetector = inject(ChangeDetectorRef);
+  public readonly historial = inject(HistorialCerquesService);
+
+  public readonly formulari = this.fb.group({
+    text: [
+      '',
+      [
+        Validators.required,
+        Validators.minLength(3),
+        control => {
+          const text = String(control.value ?? '').trim();
+
+          return text.length >= 3
+            ? null
+            : { textCurt: true };
+        },
+      ],
+    ],
+    categoria: [''],
+  },{
+    asyncValidators: [
+      cercaAnimalsValidator(this.animalsService),
+    ]
+  });
+
+  constructor() {
+  this.formulari.statusChanges
+    .pipe(takeUntilDestroyed())
+    .subscribe(() => {
+      this.canviDetector.markForCheck();
+    });
+}
+
+  public aplica(): void {
+  this.formulari.markAllAsTouched();
+
+  if (this.formulari.invalid || this.formulari.pending) {
+    return;
   }
-  restableix(formulari: NgForm): void {
-    this.text = '';
-    this.categoria = '';
-    formulari.resetForm({ text: '', categoria: '' });
-    this.aplicarFiltres.emit({ text: '', categoria: '' });
+
+  const filtres = this.formulari.getRawValue();
+
+  this.historial.desaTerme(filtres.text);
+
+  this.aplicarFiltres.emit({
+    text: filtres.text.trim(),
+    categoria: filtres.categoria,
+  });
+}
+
+  public restableix(): void {
+    this.formulari.reset();
+
+    this.aplicarFiltres.emit({
+      text: '',
+      categoria: '',
+    });
   }
+
+  public recuperarCerca(terme: string): void {
+  this.formulari.setValue({
+    text: terme,
+    categoria: '',
+  });
+
+  this.formulari.controls.text.markAsTouched();
+}
 }

@@ -1,71 +1,190 @@
 import { TestBed } from '@angular/core/testing';
+import { BehaviorSubject, of } from 'rxjs';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+
 import { App } from './app.component';
-import { ANIMALS } from './mocks/animals.mock';
-import { FiltresAnimalsComponent } from './components/filtres-animals/filtres-animals.component';
+import { Animal } from './models/animal.model';
+import { EstatAnimals } from './models/estat-animals.model';
+import { AnimalsService } from './services/animals.service';
 
-describe('Huellas', () => {
-  beforeEach(async () => { await TestBed.configureTestingModule({ imports: [App] }).compileComponents(); });
-  it('mostra els deu animals i el comptador inicial', async () => {
-    const f = TestBed.createComponent(App); await f.whenStable();
-    expect(f.nativeElement.querySelector('h1').textContent).toContain('Huellas');
-    expect(f.nativeElement.querySelectorAll('app-targeta-animal').length).toBe(10);
-    expect(f.nativeElement.querySelector('[role="status"]').textContent).toContain('10 resultats');
+const ANIMALS_PROVA: Animal[] = [
+  {
+    id: 1,
+    nom: 'Luna',
+    descripcio: 'Gossa tranquil·la i afectuosa.',
+    categoria: 'Gos',
+    dataArribada: '2026-09-12',
+    ubicacio: 'Barcelona',
+    edat: 4,
+    destacat: true,
+  },
+  {
+    id: 2,
+    nom: 'Luna Petita',
+    descripcio: 'Gata curiosa que gaudeix explorant.',
+    categoria: 'Gat',
+    dataArribada: '2026-09-18',
+    ubicacio: 'Girona',
+    edat: 2,
+  },
+];
+
+describe('Huellas: component principal', () => {
+  let estat: BehaviorSubject<EstatAnimals>;
+  let servei: {
+    estat$: ReturnType<BehaviorSubject<EstatAnimals>['asObservable']>;
+    cercar: ReturnType<typeof vi.fn>;
+    reintentar: ReturnType<typeof vi.fn>;
+    obtenirAnimals: ReturnType<typeof vi.fn>;
+    crearAnimal: ReturnType<typeof vi.fn>;
+  };
+
+  beforeEach(async () => {
+    estat = new BehaviorSubject<EstatAnimals>({
+      estat: 'carregant',
+    });
+
+    servei = {
+      estat$: estat.asObservable(),
+      cercar: vi.fn(),
+      reintentar: vi.fn(),
+      obtenirAnimals: vi.fn(() => of(ANIMALS_PROVA)),
+      crearAnimal: vi.fn(),
+    };
+
+    await TestBed.configureTestingModule({
+      imports: [App],
+      providers: [
+        { provide: AnimalsService, useValue: servei },
+      ],
+    }).compileComponents();
   });
-  it('combina nom i espècie ignorant majúscules i espais', () => {
-    const app = new App();
-    app.aplicaFiltres({ text: ' LUNA ', categoria: '' });
-    expect(app.animalsVisibles.map(a => a.id)).toEqual([1, 2]);
-    app.aplicaFiltres({ text: ' LUNA ', categoria: 'Gat' });
-    expect(app.animalsVisibles.map(a => a.id)).toEqual([2]);
-  });
-  it('neteja el detall exclòs pel filtre i el manté si continua visible', () => {
-    const app = new App(); app.selecciona(ANIMALS[0]);
-    app.aplicaFiltres({ text: 'Luna', categoria: 'Gos' });
-    expect(app.animalSeleccionat?.id).toBe(1);
-    app.aplicaFiltres({ text: 'Luna', categoria: 'Gat' });
-    expect(app.animalSeleccionat).toBeNull();
-    app.aplicaFiltres({ text: '', categoria: '' });
-    expect(app.animalsVisibles.length).toBe(10);
-  });
-  it('propaga el clic de la targeta i formata la data al detall', async () => {
-    const f = TestBed.createComponent(App); await f.whenStable();
-    (f.nativeElement.querySelector('app-targeta-animal button') as HTMLButtonElement).click();
+
+  it('mostra càrrega i després els animals rebuts', async () => {
+    const f = TestBed.createComponent(App);
     await f.whenStable();
-    expect(f.componentInstance.animalSeleccionat?.nom).toBe('Luna');
-    expect(f.nativeElement.querySelector('aside').textContent).toContain('12/09/2026');
-    expect(f.nativeElement.querySelector('app-targeta-animal button').getAttribute('aria-pressed')).toBe('true');
-  });
-  it('mostra estat buit amb zero coincidències', async () => {
-    const f = TestBed.createComponent(App); await f.whenStable();
-    const input = f.nativeElement.querySelector('input') as HTMLInputElement;
-    input.value = 'zzzz'; input.dispatchEvent(new Event('input')); await f.whenStable();
-    (f.nativeElement.querySelector('button[type="submit"]') as HTMLButtonElement).click(); await f.whenStable();
-    expect(f.nativeElement.querySelector('section').textContent).toContain('No hi ha resultats');
-    expect(f.nativeElement.querySelector('[role="status"]').textContent).toContain('0 resultats');
-  });
-});
 
-describe('Formulari de filtres', () => {
-  beforeEach(async () => { await TestBed.configureTestingModule({ imports: [FiltresAnimalsComponent] }).compileComponents(); });
-  it('impedeix cerques curtes, combina valors i restableix controls i filtres', async () => {
-    const f = TestBed.createComponent(FiltresAnimalsComponent); await f.whenStable();
     const el = f.nativeElement as HTMLElement;
-    const input = el.querySelector('input')!;
-    const submit = el.querySelector('button[type="submit"]') as HTMLButtonElement;
-    const select = el.querySelector('select')!;
-    const emit = vi.spyOn(f.componentInstance.aplicarFiltres, 'emit');
-    expect(submit.disabled).toBe(true);
-    input.value = 'Lu'; input.dispatchEvent(new Event('input')); input.dispatchEvent(new Event('blur')); await f.whenStable();
-    expect(submit.disabled).toBe(true);
-    expect(el.querySelector('[role="alert"]')?.textContent).toContain('3 caràcters');
-    input.value = 'Luna'; input.dispatchEvent(new Event('input'));
-    select.value = 'Gat'; select.dispatchEvent(new Event('change')); await f.whenStable();
-    expect(submit.disabled).toBe(false);
-    submit.click(); await f.whenStable();
-    expect(emit).toHaveBeenLastCalledWith({ text: 'Luna', categoria: 'Gat' });
-    (el.querySelector('button[type="button"]') as HTMLButtonElement).click(); await f.whenStable();
-    expect(emit).toHaveBeenLastCalledWith({ text: '', categoria: '' });
-    expect(input.value).toBe(''); expect(select.value).toBe(''); expect(submit.disabled).toBe(true);
-    expect(el.querySelector('[role="alert"]')?.textContent?.trim()).toBe('');
+
+    expect(el.textContent).toContain('Carregant animals');
+    expect(el.querySelectorAll('app-targeta-animal').length).toBe(0);
+
+    estat.next({
+      estat: 'exit',
+      animals: ANIMALS_PROVA,
+    });
+    await f.whenStable();
+
+    expect(el.querySelector('h1')?.textContent).toContain('Huellas');
+    expect(el.querySelectorAll('app-targeta-animal').length).toBe(2);
+    expect(el.querySelector('.resultats')?.textContent)
+      .toContain('2 resultats');
+  });
+
+  it('envia els criteris al servei amb el text retallat', async () => {
+    const f = TestBed.createComponent(App);
+    await f.whenStable();
+
+    f.componentInstance.aplicaFiltres({
+      text: ' LUNA ',
+      categoria: 'Gat',
+    });
+
+    expect(servei.cercar).toHaveBeenCalledWith({
+      text: 'LUNA',
+      categoria: 'Gat',
+    });
+  });
+
+  it('conserva la selecció visible i neteja la que queda exclosa', async () => {
+    const f = TestBed.createComponent(App);
+    await f.whenStable();
+
+    f.componentInstance.selecciona(ANIMALS_PROVA[0]);
+
+    estat.next({
+      estat: 'exit',
+      animals: [ANIMALS_PROVA[0]],
+    });
+    await f.whenStable();
+
+    expect(f.componentInstance.animalSeleccionat?.id).toBe(1);
+
+    estat.next({
+      estat: 'exit',
+      animals: [ANIMALS_PROVA[1]],
+    });
+    await f.whenStable();
+
+    expect(f.componentInstance.animalSeleccionat).toBeNull();
+  });
+
+  it('propaga el clic de la targeta i mostra la data formatada', async () => {
+    const f = TestBed.createComponent(App);
+    await f.whenStable();
+
+    estat.next({
+      estat: 'exit',
+      animals: ANIMALS_PROVA,
+    });
+    await f.whenStable();
+
+    const el = f.nativeElement as HTMLElement;
+    const boto = el.querySelector(
+      'app-targeta-animal button',
+    ) as HTMLButtonElement;
+
+    boto.click();
+    await f.whenStable();
+
+    expect(f.componentInstance.animalSeleccionat?.nom).toBe('Luna');
+    expect(el.querySelector('aside')?.textContent)
+      .toContain('12/09/2026');
+    expect(boto.getAttribute('aria-pressed')).toBe('true');
+  });
+
+  it('mostra estat buit quan el servei retorna una llista buida', async () => {
+    const f = TestBed.createComponent(App);
+    await f.whenStable();
+
+    estat.next({
+      estat: 'exit',
+      animals: [],
+    });
+    await f.whenStable();
+
+    const el = f.nativeElement as HTMLElement;
+
+    expect(
+      el.querySelector('section[aria-label="Llistat d’animals"]')
+        ?.textContent,
+    ).toContain('No hi ha resultats');
+
+    expect(el.querySelector('.resultats')?.textContent)
+      .toContain('0 resultats');
+  });
+
+  it('mostra l’error i delega el reintent al servei', async () => {
+    const f = TestBed.createComponent(App);
+    await f.whenStable();
+
+    estat.next({
+      estat: 'error',
+      missatge: 'API no disponible',
+    });
+    await f.whenStable();
+
+    const el = f.nativeElement as HTMLElement;
+
+    expect(el.textContent).toContain('API no disponible');
+    expect(el.querySelectorAll('app-targeta-animal').length).toBe(0);
+
+    const boto = Array.from(el.querySelectorAll('button'))
+      .find(element => element.textContent?.trim() === 'Reintentar');
+
+    expect(boto).toBeDefined();
+    boto!.click();
+
+    expect(servei.reintentar).toHaveBeenCalledTimes(1);
   });
 });

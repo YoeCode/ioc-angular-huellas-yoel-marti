@@ -1,0 +1,149 @@
+<section aria-labelledby="titol-alta">
+  <h2 id="titol-alta">Afegir un animal</h2>
+
+  <form [formGroup]="formulari" (ngSubmit)="desa()">
+    <fieldset [disabled]="desant">
+      <legend>Dades de l’animal</legend>
+
+      <div>
+        <label for="alta-nom">Nom</label>
+        <input
+          id="alta-nom"
+          type="text"
+          formControlName="nom"
+          aria-describedby="ajuda-alta-nom"
+          required
+          minlength="3"
+        >
+        <small id="ajuda-alta-nom">
+          Escriu almenys 3 caràcters.
+        </small>
+
+        @if (
+          formulari.controls.nom.touched
+          && formulari.controls.nom.invalid
+        ) {
+          <p role="alert">
+            El nom és obligatori i ha de tenir almenys 3 caràcters.
+          </p>
+        }
+      </div>
+
+      <div>
+        <label for="alta-descripcio">Descripció</label>
+        <textarea
+          id="alta-descripcio"
+          formControlName="descripcio"
+          rows="3"
+          required
+          minlength="10"
+        ></textarea>
+
+        @if (
+          formulari.controls.descripcio.touched
+          && formulari.controls.descripcio.invalid
+        ) {
+          <p role="alert">
+            La descripció ha de tenir almenys 10 caràcters.
+          </p>
+        }
+      </div>
+
+      <div>
+        <label for="alta-categoria">Espècie</label>
+        <select id="alta-categoria" formControlName="categoria">
+          <option value="Gos">Gos</option>
+          <option value="Gat">Gat</option>
+          <option value="Conill">Conill</option>
+        </select>
+      </div>
+
+      <div>
+        <label for="alta-data">Data d’arribada</label>
+        <input
+          id="alta-data"
+          type="date"
+          formControlName="dataArribada"
+          required
+        >
+
+        @if (
+          formulari.controls.dataArribada.touched
+          && formulari.controls.dataArribada.invalid
+        ) {
+          <p role="alert">Indica la data d’arribada.</p>
+        }
+      </div>
+
+      <div>
+        <label for="alta-ubicacio">Ubicació</label>
+        <input
+          id="alta-ubicacio"
+          type="text"
+          formControlName="ubicacio"
+          required
+        >
+
+        @if (
+          formulari.controls.ubicacio.touched
+          && formulari.controls.ubicacio.invalid
+        ) {
+          <p role="alert">Indica la ubicació.</p>
+        }
+      </div>
+
+      <div>
+        <label for="alta-edat">Edat en anys</label>
+        <input
+          id="alta-edat"
+          type="number"
+          formControlName="edat"
+          min="0"
+          step="1"
+          required
+        >
+
+        @if (
+          formulari.controls.edat.touched
+          && formulari.controls.edat.invalid
+        ) {
+          <p role="alert">
+            Indica una edat igual o superior a zero.
+          </p>
+        }
+      </div>
+
+      <div>
+        <input
+          id="alta-destacat"
+          type="checkbox"
+          formControlName="destacat"
+        >
+        <label for="alta-destacat">Adopció destacada</label>
+      </div>
+
+      <button
+        type="submit"
+        [disabled]="formulari.invalid || desant"
+      >
+        @if (desant) {
+          Desant…
+        } @else {
+          Desa l’animal
+        }
+      </button>
+    </fieldset>
+  </form>
+
+  <div role="status" aria-live="polite">
+    @if (desant) {
+      <p>Desant l’animal…</p>
+    } @else if (missatgeExit) {
+      <p>{{ missatgeExit }}</p>
+    }
+  </div>
+
+  @if (missatgeError) {
+    <p role="alert">{{ missatgeError }}</p>
+  }
+</section>

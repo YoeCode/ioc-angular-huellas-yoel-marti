@@ -1,0 +1,107 @@
+{
+  "animals": [
+    {
+      "id": 1,
+      "name": " Luna ",
+      "description": "Gossa tranquil·la i afectuosa.",
+      "species": "gos",
+      "arrival_date": "2026-09-12",
+      "location": "Barcelona",
+      "age": "4",
+      "featured": true
+    },
+    {
+      "id": 2,
+      "name": "Luna Petita",
+      "description": "Gata curiosa que gaudeix explorant.",
+      "species": "gat",
+      "arrival_date": "2026-09-18",
+      "location": "Girona",
+      "age": "2"
+    },
+    {
+      "id": 3,
+      "name": "Bruc",
+      "description": "Gos juganer i actiu.",
+      "species": "gos",
+      "arrival_date": "2026-08-20",
+      "location": "Tarragona",
+      "age": "3"
+    },
+    {
+      "id": 4,
+      "name": "Nala",
+      "description": "Gata sociable i dolça.",
+      "species": "gat",
+      "arrival_date": "2026-10-01",
+      "location": "Lleida",
+      "age": "5",
+      "featured": true
+    },
+    {
+      "id": 5,
+      "name": "Núvol",
+      "description": "Conill tranquil que necessita espai segur.",
+      "species": "conill",
+      "arrival_date": "2026-09-05",
+      "location": "Barcelona",
+      "age": "1"
+    },
+    {
+      "id": 6,
+      "name": "Kira",
+      "description": "Gossa sensible i fidel.",
+      "species": "gos",
+      "arrival_date": "2026-07-24",
+      "location": "Girona",
+      "age": "7",
+      "featured": true
+    },
+    {
+      "id": 7,
+      "name": "Milo",
+      "description": "Gat jove i juganer.",
+      "species": "gat",
+      "arrival_date": "2026-10-10",
+      "location": "Tarragona",
+      "age": "1"
+    },
+    {
+      "id": 8,
+      "name": "Coco",
+      "description": "Conill sociable que gaudeix dels túnels.",
+      "species": "conill",
+      "arrival_date": "2026-08-30",
+      "location": "Lleida",
+      "age": "2"
+    },
+    {
+      "id": 9,
+      "name": "Roc",
+      "description": "Gos adult equilibrat.",
+      "species": "gos",
+      "arrival_date": "2026-06-14",
+      "location": "Barcelona",
+      "age": "8"
+    },
+    {
+      "id": 10,
+      "name": "Mel",
+      "description": "Gata reservada i afectuosa.",
+      "species": "gat",
+      "arrival_date": "2026-09-27",
+      "location": "Girona",
+      "age": "6"
+    },
+    {
+      "name": "Neu",
+      "description": "Gata tranquil·la i afectuosa que busca una família.",
+      "species": "gat",
+      "arrival_date": "2026-11-23",
+      "location": "Barcelona",
+      "age": "2",
+      "featured": true,
+      "id": 11
+    }
+  ]
+}

@@ -1,20 +1,117 @@
-<form #formFiltres="ngForm" (ngSubmit)="aplica(formFiltres)" aria-label="Filtres d’adopció">
+<form
+  [formGroup]="formulari"
+  (ngSubmit)="aplica()"
+  aria-label="Filtres d’adopció"
+>
   <div class="camp cerca">
     <label for="cerca">Cerca pel nom</label>
-    <input id="cerca" name="text" type="search" [(ngModel)]="text" required minlength="3" #textCtrl="ngModel" aria-describedby="ajuda-cerca error-cerca" [attr.aria-invalid]="textCtrl.touched && (textCtrl.invalid || text.trim().length < 3) ? 'true' : null" placeholder="Per exemple, Luna">
-    <small id="ajuda-cerca">Escriu almenys 3 caràcters i prem Aplica.</small>
+
+    <input
+      id="cerca"
+      type="search"
+      formControlName="text"
+      required
+      minlength="3"
+      aria-describedby="ajuda-cerca error-cerca"
+      [attr.aria-invalid]="
+        formulari.controls.text.touched
+        && formulari.controls.text.invalid
+          ? 'true'
+          : null
+      "
+      placeholder="Per exemple, Luna"
+    >
+
+    <small id="ajuda-cerca">
+      Escriu almenys 3 caràcters i prem Aplica.
+    </small>
   </div>
+
   <div class="camp">
     <label for="categoria">Espècie</label>
-    <select id="categoria" name="categoria" [(ngModel)]="categoria">
-      <option value="">Totes les espècies</option><option value="Gos">Gos</option><option value="Gat">Gat</option><option value="Conill">Conill</option>
+
+    <select id="categoria" formControlName="categoria">
+      <option value="">Totes les espècies</option>
+      <option value="Gos">Gos</option>
+      <option value="Gat">Gat</option>
+      <option value="Conill">Conill</option>
     </select>
   </div>
+
   <div class="accions">
-    <button type="submit" [disabled]="formFiltres.invalid || text.trim().length < 3">Aplica</button>
-    <button type="button" class="secundari" (click)="restableix(formFiltres)">Restableix</button>
+    <button
+      type="submit"
+      [disabled]="formulari.invalid || formulari.pending"
+    >
+      Aplica
+    </button>
+
+    <button
+      type="button"
+      class="secundari"
+      (click)="restableix()"
+    >
+      Restableix
+    </button>
   </div>
+
   <div id="error-cerca" class="error" role="alert">
-    @if (textCtrl.touched && (textCtrl.invalid || text.trim().length < 3)) { Escriu 3 caràcters com a mínim. }
-  </div>
+  @if (
+    formulari.controls.text.touched
+    && formulari.controls.text.invalid
+  ) {
+    Escriu 3 caràcters com a mínim.
+  } @else if (
+    !formulari.pending
+    && formulari.hasError('senseResultats')
+  ) {
+    No hi ha animals que coincideixin amb aquesta cerca.
+  } @else if (
+    !formulari.pending
+    && formulari.hasError('apiNoDisponible')
+  ) {
+    No s’ha pogut validar la cerca. Comprova que l’API estigui en marxa.
+  }
+</div>
+
+<div role="status" aria-live="polite">
+  @if (formulari.pending) {
+    <p>Comprovant si la cerca té resultats…</p>
+  }
+</div>
 </form>
+<section aria-labelledby="titol-historial">
+  <h2 id="titol-historial">Historial de cerques</h2>
+
+  @if (historial.termes().length > 0) {
+    <p>
+      Selecciona un terme per recuperar-lo.
+      Després de validar-lo, prem Aplica.
+    </p>
+
+    <ul>
+      @for (
+        terme of historial.termes();
+        track $index
+      ) {
+        <li>
+          <button
+            type="button"
+            (click)="recuperarCerca(terme)"
+            [attr.aria-label]="'Recupera la cerca ' + terme"
+          >
+            {{ terme }}
+          </button>
+        </li>
+      }
+    </ul>
+  } @else {
+    <p>Encara no hi ha cerques desades.</p>
+  }
+
+  <div role="status" aria-live="polite">
+    @if (historial.avis()) {
+      <p>{{ historial.avis() }}</p>
+    }
+  </div>
+</section>
