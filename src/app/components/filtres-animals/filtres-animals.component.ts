@@ -1,4 +1,13 @@
-import {ChangeDetectorRef ,Component, EventEmitter, inject, Output } from '@angular/core';
+import {
+  ChangeDetectorRef,
+  Component,
+  EventEmitter,
+  inject,
+  Input,
+  OnChanges,
+  Output,
+  SimpleChanges,
+} from '@angular/core';
 import {
   FormBuilder,
   ReactiveFormsModule,
@@ -20,8 +29,12 @@ import { FiltresAnimals } from '../../models/animal.model';
   templateUrl: './filtres-animals.component.html',
   styleUrl: './filtres-animals.component.scss',
 })
-export class FiltresAnimalsComponent {
+export class FiltresAnimalsComponent implements OnChanges{
   private readonly fb = inject(FormBuilder).nonNullable;
+  @Input() filtres: FiltresAnimals = {
+  text: '',
+  categoria: '',
+};
 
   @Output() aplicarFiltres = new EventEmitter<FiltresAnimals>();
 
@@ -57,6 +70,23 @@ export class FiltresAnimalsComponent {
     .subscribe(() => {
       this.canviDetector.markForCheck();
     });
+}
+public ngOnChanges(changes: SimpleChanges): void {
+  if (!changes['filtres']) {
+    return;
+  }
+
+  const actuals = this.formulari.getRawValue();
+
+  if (
+    actuals.text !== this.filtres.text
+    || actuals.categoria !== this.filtres.categoria
+  ) {
+    this.formulari.patchValue({
+      text: this.filtres.text,
+      categoria: this.filtres.categoria,
+    });
+  }
 }
 
   public aplica(): void {

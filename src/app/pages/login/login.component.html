@@ -1,0 +1,58 @@
+<section aria-labelledby="titol-login">
+  <h2 id="titol-login">Accés a la zona de gestió</h2>
+
+  <p>
+    Introdueix les credencials de demostració per continuar.
+  </p>
+
+  <form [formGroup]="formulari" (ngSubmit)="entrar()">
+    <div>
+      <label for="login-usuari">Usuari</label>
+      <input
+        id="login-usuari"
+        type="text"
+        formControlName="usuari"
+        autocomplete="username"
+        required
+      >
+
+      @if (
+        formulari.controls.usuari.touched
+        && formulari.controls.usuari.invalid
+      ) {
+        <p role="alert">Introdueix l’usuari.</p>
+      }
+    </div>
+
+    <div>
+      <label for="login-contrasenya">Contrasenya</label>
+      <input
+        id="login-contrasenya"
+        type="password"
+        formControlName="contrasenya"
+        autocomplete="current-password"
+        required
+      >
+
+      @if (
+        formulari.controls.contrasenya.touched
+        && formulari.controls.contrasenya.invalid
+      ) {
+        <p role="alert">Introdueix la contrasenya.</p>
+      }
+    </div>
+
+    <button type="submit" [disabled]="formulari.invalid">
+      Entra
+    </button>
+  </form>
+
+  @if (missatgeError) {
+    <p role="alert">{{ missatgeError }}</p>
+  }
+
+  <p>
+    Accés de demostració: usuari <strong>admin</strong>
+    i contrasenya <strong>huellas123</strong>.
+  </p>
+</section>

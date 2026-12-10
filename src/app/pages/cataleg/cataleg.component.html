@@ -1,0 +1,52 @@
+<section aria-labelledby="titol-cataleg">
+  <h2 id="titol-cataleg">Animals en adopció</h2>
+
+  <app-filtres-animals
+    (aplicarFiltres)="aplicaFiltres($event)"
+    [filtres]="filtresActius"
+  />
+
+  <div role="status" aria-live="polite" aria-atomic="true">
+    @if (carregant) {
+      <p>Carregant animals…</p>
+    } @else if (!missatgeError) {
+      <p class="resultats">
+        {{ animalsVisibles.length }}
+        {{ animalsVisibles.length === 1 ? 'resultat' : 'resultats' }}
+
+        @if (filtresActius.text) {
+          per «{{ filtresActius.text }}»
+        }
+
+        @if (filtresActius.categoria) {
+          · {{ filtresActius.categoria }}
+        }
+      </p>
+    }
+  </div>
+
+  @if (missatgeError) {
+    <div class="buit">
+      <p role="alert">{{ missatgeError }}</p>
+
+      <button type="button" (click)="reintentar()">
+        Reintentar
+      </button>
+    </div>
+  } @else if (!carregant) {
+    @if (animalsVisibles.length > 0) {
+      <app-llista-animals
+        [animals]="animalsVisibles"
+        (seleccionar)="selecciona($event)"
+      />
+    } @else {
+      <div class="buit">
+        <h3>No hi ha resultats</h3>
+        <p>
+          No hem trobat cap animal amb aquests filtres.
+          Prova un altre nom o prem Restableix.
+        </p>
+      </div>
+    }
+  }
+</section>

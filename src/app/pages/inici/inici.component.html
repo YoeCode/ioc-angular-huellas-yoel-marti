@@ -1,0 +1,14 @@
+@defer (on interaction) {
+  <app-consells-adopcio />
+} @placeholder {
+  <button type="button">
+    Mostra consells abans d’adoptar
+  </button>
+} @loading {
+  <p role="status">Carregant els consells…</p>
+} @error {
+  <p role="alert">
+    No s’han pogut carregar els consells.
+    Torna a carregar la pàgina per intentar-ho de nou.
+  </p>
+}

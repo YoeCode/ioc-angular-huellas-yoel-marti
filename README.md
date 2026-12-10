@@ -1,10 +1,11 @@
 # Huellas · Animals en adopció
 
 Projecte educatiu de **Yoel Martí Solé** per a DA2_OA01,
-EAC3: serveis HTTP i formularis avançats (RA3).
+EAC4: navegació, arquitectura i optimització (RA4).
 
-Continua el projecte de l’EAC2. Permet consultar animals,
-cercar per nom i espècie, veure’n el detall i crear-ne de nous.
+Continua l’aplicació de l’EAC3 amb pàgines navegables,
+detall parametritzat, filtres conservats a la URL,
+autenticació simulada i una zona de gestió protegida.
 
 Les dades són fictícies; no és un servei real d’adopcions.
 
@@ -12,13 +13,13 @@ Les dades són fictícies; no és un servei real d’adopcions.
 
 - Node.js 24.22.0 LTS.
 - Angular i Angular CLI 22.2.1.
+- Angular CDK 22.3.3.
 - TypeScript 6.0.3.
-- json-server 0.17.4, instal·lat com a dependència de desenvolupament.
+- json-server 0.17.4 com a dependència de desenvolupament.
 - Git 2.x.
 - Components standalone, SCSS i sense SSR.
 
-Les versions de les dependències queden recollides a
-package.json i package-lock.json.
+Les versions queden recollides a package.json i package-lock.json.
 
 ## Instal·lació
 
@@ -30,7 +31,7 @@ npm install
 
 ## Execució
 
-Cal mantenir dues terminals obertes a la carpeta del projecte.
+Cal mantenir dues terminals obertes a l’arrel del projecte.
 
 ### Terminal 1: API
 
@@ -38,12 +39,10 @@ Cal mantenir dues terminals obertes a la carpeta del projecte.
 npm run api
 ```
 
-- Fitxer de dades: api/db.json.
-- Port: 3000.
+- Dades: api/db.json.
 - URL base: http://localhost:3000.
 - Col·lecció: http://localhost:3000/animals.
-
-Les altes amb POST es desen a api/db.json.
+- Les altes amb POST es desen al fitxer JSON.
 
 ### Terminal 2: Angular
 
@@ -53,7 +52,7 @@ ng serve
 
 Obriu http://localhost:4200.
 
-Si Angular CLI no està disponible globalment, utilitzeu:
+Alternativa si Angular CLI no està disponible globalment:
 
 ```bash
 npm start
@@ -61,12 +60,10 @@ npm start
 
 ## Branca i historial
 
-Branca de treball i lliurament: **ra3-serveis**.
+Branca de treball i lliurament: **ra4-navegacio**.
 
-S’hi ha incorporat l’estat final de ra2-components,
-amb el commit c201d97 com a punt de partida de l’EAC3.
-
-Per consultar la branca i l’historial:
+El punt de partida és l’estat final de ra3-serveis,
+commit e87beeb, incorporat abans dels canvis de l’EAC4.
 
 ```bash
 git branch --show-current
@@ -77,141 +74,214 @@ Repositori:
 https://github.com/YoeCode/ioc-angular-huellas-yoel-marti
 
 Branca de lliurament:
-https://github.com/YoeCode/ioc-angular-huellas-yoel-marti/tree/ra3-serveis
+https://github.com/YoeCode/ioc-angular-huellas-yoel-marti/tree/ra4-navegacio
 
-## API, models i adaptador
+## Mapa de rutes
 
-- api/db.json: dades inicials amb almenys 10 animals.
-- src/app/config/api.config.ts: URL base centralitzada.
-- src/app/models/animal-api.model.ts: resposta de l’API.
-- src/app/models/animal.model.ts: model intern i criteris de cerca.
-- src/app/models/estat-animals.model.ts: estats del llistat.
-- src/app/adapters/animal.adapter.ts: transformació i normalització.
+| Ruta | Pàgina o secció | Funció |
+| --- | --- | --- |
+| /inici | IniciComponent | Benvinguda i consells diferits. |
+| /animals | CatalegComponent | Catàleg i cerca. |
+| /animals/:id | DetallAnimalComponent | Detall segons l’identificador. |
+| /login | LoginComponent | Accés amb credencials simulades. |
+| /gestio | GESTIO_ROUTES | Secció lazy; redirigeix a nou. |
+| /gestio/nou | NouAnimalPageComponent | Alta protegida d’animals. |
+| / | Redirecció | Porta a /inici. |
+| ** | Redirecció | Porta les adreces desconegudes a /inici. |
 
-L’adaptador elimina espais, substitueix textos buits,
-converteix l’edat a número, normalitza les espècies
-i aplica un valor per defecte a destacat.
+App conté la capçalera, el menú, l’indicador «Ets a»,
+RouterOutlet i el peu de pàgina.
 
-La interfície utilitza les dades adaptades de l’API.
-El fitxer mock de l’EAC2 es conserva com a material anterior.
+El menú utilitza RouterLink, RouterLinkActive
+i ariaCurrentWhenActive.
 
-## Serveis
+## Paràmetres i navegació programàtica
 
-### AnimalsService
+DetallAnimalComponent llegeix id amb ActivatedRoute.paramMap.
 
-Fitxer: src/app/services/animals.service.ts.
+Les seccions del detall es controlen amb:
+- tab=detall
+- tab=ubicacio
+- tab=data
 
-- Injecta HttpClient i encapsula les URLs i peticions.
-- obtenirAnimals(): GET /animals amb adaptació de la resposta.
-- crearAnimal(): POST /animals amb conversió al format de l’API.
-- cercar(): actualitza els criteris de text i categoria.
-- estat$: exposa càrrega, èxit i error.
-- switchMap cancel·la la subscripció a consultes anteriors.
-- reintentar(): repeteix l’última consulta.
+El catàleg conserva els filtres amb text i categoria:
 
-El filtratge per nom i espècie es fa al servei
-després de rebre i adaptar les dades.
+http://localhost:4200/animals?text=Luna&categoria=Gat
 
-### HistorialCerquesService
+ActivatedRoute.queryParamMap recupera els criteris.
+El formulari se sincronitza mitjançant @Input i ngOnChanges.
 
-Fitxer: src/app/services/historial-cerques.service.ts.
+La cerca es conserva en recarregar i navegar amb Enrere
+i Endavant. Restableix elimina els paràmetres.
 
-Conserva fins a 10 termes amb la clau
-huellas.historialCerques a localStorage.
+CatalegComponent utilitza Router.navigate() per obrir el detall.
+Després d’una alta, NouAnimalPageComponent navega al detall
+de l’animal acabat de crear.
 
-Evita duplicats consecutius ignorant majúscules i espais
-exteriors. Protegeix la lectura i l’escriptura amb try/catch.
+## Autenticació simulada
 
-## Components i formularis
+Credencials de demostració:
 
-| Component | Responsabilitat |
-| --- | --- |
-| App | Coordina estats, criteris, selecció i detall. |
-| FiltresAnimalsComponent | Formulari reactiu de cerca i historial. |
-| NouAnimalComponent | Formulari reactiu d’alta amb POST. |
-| LlistaAnimalsComponent | Recorre els animals i reemet la selecció. |
-| TargetaAnimalComponent | Mostra un animal en un botó seleccionable. |
-| EtiquetaEspecieComponent | Mostra l’espècie normalitzada. |
+- Usuari: admin
+- Contrasenya: huellas123
 
-### Cerca
+AuthService conserva l’usuari amb una signal.
+La sessió és en memòria i es perd en recarregar.
 
-- Text obligatori amb un mínim de 3 caràcters.
-- Categoria opcional.
-- Validació asíncrona del text i la categoria contra l’API.
-- Espera de 400 ms abans de consultar.
-- Aplica deshabilitat si el formulari és invàlid o està pendent.
-- Restableix neteja els camps i recupera el llistat complet.
-- L’historial permet recuperar un terme i tornar-lo a aplicar.
+authGuard és un guard funcional CanActivateFn aplicat a /gestio.
+Si no hi ha sessió, redirigeix a /login amb returnUrl.
 
-Exemples:
-- Luna + Gat: mostra Luna Petita.
-- Lu: error de longitud mínima.
-- zzzz: error asíncron sense coincidències; no s’aplica la cerca.
+Després del login, s’utilitza Router.navigateByUrl() per tornar
+a una destinació que comenci per /gestio/.
+La destinació per defecte és /gestio/nou.
 
-### Alta
+És una simulació educativa, no una autenticació de producció.
 
-Permet introduir nom, descripció, espècie, data d’arribada,
-ubicació, edat i marca d’adopció destacada.
+## Serveis i formularis
 
-Valida els camps, impedeix enviaments repetits mentre desa
-i mostra un missatge d’èxit o error.
+AnimalsService encapsula HttpClient:
+- GET de la col·lecció amb obtenirAnimals().
+- GET d’un animal amb obtenirAnimal(id).
+- POST amb crearAnimal().
+- Cerca, estats de càrrega/error/èxit i reintent amb switchMap.
 
-Després d’una alta correcta, actualitza el llistat
-conservant els filtres actius.
+Les respostes passen per adaptaAnimal abans d’arribar a la vista.
 
-## Estats i accessibilitat
+HistorialCerquesService conserva fins a 10 termes a localStorage,
+evita duplicats consecutius i gestiona errors amb try/catch.
 
-- Missatge de càrrega amb role="status".
-- Error de consulta amb role="alert" i botó Reintentar.
-- Comptador, estat buit i detall amb data formatada.
-- Plantilles amb @if, @else i @for amb track.
-- Labels associats als camps i focus visible.
-- Enllaç de salt al contingut principal.
-- Layout adaptable a escriptori i mòbil.
+FiltresAnimalsComponent utilitza un formulari reactiu:
+- Text obligatori de 3 caràcters com a mínim.
+- Espècie opcional.
+- Validació asíncrona contra l’API amb espera de 400 ms.
+- Recuperació de cerques de l’historial.
 
-## Comprovacions manuals
+NouAnimalComponent és el formulari reactiu d’alta.
+Ara s’utilitza dins de la pàgina protegida de gestió.
 
-1. Arrencar l’API i Angular.
-2. Comprovar el llistat i el detall.
-3. Aplicar Luna + Gat.
-4. Comprovar els errors amb Lu i zzzz.
-5. Aplicar cerques i recarregar per comprovar l’historial.
-6. Crear un animal i comprovar-lo també a /animals.
-7. Aturar l’API, provocar una consulta i observar el banner.
-8. Arrencar l’API i prémer Reintentar sense recarregar.
-9. Comprovar navegació amb teclat i amplada mòbil.
+## Arquitectura i càrrega per seccions
 
-Per observar la càrrega amb més facilitat es pot executar
-temporalment l’API amb:
+- pages: pàgines associades a rutes.
+- components: peces reutilitzables.
+- services: dades, historial i autenticació.
+- guards: protecció de rutes.
+- models i adapters: tipatge i normalització.
+- config: configuració centralitzada.
 
-```bash
-npm run api -- --delay 2000
+Les pàgines utilitzen loadComponent.
+La secció de gestió utilitza loadChildren i gestio.routes.ts.
+
+app.config.ts configura el preloading amb:
+
+```typescript
+provideRouter(
+  routes,
+  withPreloading(PreloadAllModules),
+)
 ```
 
-Després cal tornar a l’execució normal amb npm run api.
+El preloading descarrega codi en segon pla.
+El guard continua controlant l’accés a la secció protegida.
 
-## Proves i compilació
+## Decisions de rendiment
+
+### OnPush
+
+LlistaAnimalsComponent i TargetaAnimalComponent declaren
+ChangeDetectionStrategy.OnPush explícitament.
+
+Les dades de cerca es lliuren en nous arrays i els components
+continuen actualitzant-se mitjançant entrades i esdeveniments.
+
+### Llista virtualitzada
+
+LlistaAnimalsComponent utilitza Angular CDK:
+ScrollingModule, cdk-virtual-scroll-viewport i *cdkVirtualFor.
+
+Les files tenen una altura fixa de 320 px, igual a itemSize.
+Els elements s’identifiquen amb animal.id.
+
+Es renderitzen els elements propers al viewport i un buffer.
+
+### @defer
+
+IniciComponent carrega ConsellsAdopcioComponent
+amb @defer (on interaction).
+
+El botó del placeholder activa la càrrega dels consells,
+que són contingut complementari.
+
+## Build de producció
+
+```bash
+ng build
+```
+
+Mesura obtinguda al build comprovat de l’EAC4:
+
+- Mida inicial: 307,83 kB.
+- Transferència inicial estimada: 83,74 kB.
+
+Chunks lazy amb nom descriptiu:
+- cataleg-component: 40,60 kB.
+- nou-animal-page-component: 6,06 kB.
+- detall-animal-component: 4,25 kB.
+- login-component: 2,68 kB.
+- consells-adopcio-component: 930 bytes.
+- inici-component: 858 bytes.
+- gestio-routes: 204 bytes.
+
+També es generen chunks auxiliars sense nom descriptiu.
+Les mides corresponen a Raw size.
+
+Aquestes dades mesuren els fitxers generats,
+no el temps real de càrrega en un dispositiu.
+
+## Comprovacions
+
+- Navegació principal i ruta activa.
+- Redirecció d’una URL desconeguda.
+- Detall mitjançant URL directa.
+- Canvi de secció amb el paràmetre tab.
+- Cerca conservada en recarregar i navegar Enrere/Endavant.
+- Redirecció al login amb returnUrl.
+- Error de credencials i retorn després del login correcte.
+- Desplaçament de la llista virtualitzada.
+- Càrrega dels consells després de la interacció.
+
+Per executar les proves:
 
 ```bash
 npm test -- --watch=false
-npm run build
 ```
 
-Les proves estan adaptades als serveis HTTP i als formularis
-reactius. La comprovació final ha superat 15 proves en 3 fitxers.
+La suite està adaptada a la separació d’App en pàgines.
+S’han superat 14 proves en 3 fitxers: navegació i guard,
+servei HTTP i formulari reactiu.
+
+Les proves de navegació utilitzen pàgines de prova i el guard real.
 Les peticions HTTP es simulen sense dependre de l’API local.
+
+## Accessibilitat
+
+Enllaç de salt al contingut, labels associats als camps,
+focus visible i avisos amb role="status" o role="alert".
+
+La ruta activa i la secció seleccionada del detall
+s’identifiquen visualment i amb aria-current.
 
 ## Documentació tècnica
 
 - [Models i adaptador](docs/models.md)
 - [Serveis](docs/serveis.md)
 - [Formularis](docs/formularis.md)
+- [Navegació i arquitectura](docs/navegacio.md)
 
 ## Lliurament
 
-El document de respostes ODT ha d’incloure les dades del projecte,
-les comandes d’execució, les evidències dels exercicis 1–5
-i el commit final publicat a ra3-serveis.
+El document ODT ha d’incloure les dades del projecte,
+el mapa de rutes, les credencials simulades, les comandes,
+les captures i el commit final publicat a ra4-navegacio.
 
 El repositori i la branca han de ser públics i accessibles
 durant el període de revisió.

@@ -72,6 +72,14 @@ export class AnimalsService {
     );
   }
 
+  obtenirAnimal(id: number): Observable<Animal> {
+  return this.http
+    .get<AnimalApi>(`${this.url}/${id}`)
+    .pipe(
+      map(adaptaAnimal),
+    );
+}
+
   crearAnimal(animal: Omit<Animal, 'id'>): Observable<Animal> {
   const dadesApi: Omit<AnimalApi, 'id'> = {
     name: animal.nom.trim(),

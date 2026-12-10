@@ -1,0 +1,95 @@
+<section aria-labelledby="titol-detall">
+  <h2 id="titol-detall">Detall de l’animal</h2>
+
+  <p>
+    <a routerLink="/animals">Torna al catàleg</a>
+  </p>
+
+  <div role="status" aria-live="polite">
+    @if (carregant) {
+      <p>Carregant el detall de l’animal…</p>
+    }
+  </div>
+
+  @if (missatgeError) {
+    <p role="alert">{{ missatgeError }}</p>
+  } @else if (!carregant) {
+    @if (animal; as seleccionat) {
+      <article>
+        <app-etiqueta-especie
+          [categoria]="seleccionat.categoria"
+        />
+
+        <h3>{{ seleccionat.nom }}</h3>
+
+        <nav class="pestanyes" aria-label="Seccions del detall">
+          <a
+            [routerLink]="['/animals', seleccionat.id]"
+            [queryParams]="{ tab: 'detall' }"
+            queryParamsHandling="merge"
+            [class.activa]="pestanya === 'detall'"
+            [attr.aria-current]="
+              pestanya === 'detall' ? 'location' : null
+            "
+          >
+            Detall
+          </a>
+
+          <a
+            [routerLink]="['/animals', seleccionat.id]"
+            [queryParams]="{ tab: 'ubicacio' }"
+            queryParamsHandling="merge"
+            [class.activa]="pestanya === 'ubicacio'"
+            [attr.aria-current]="
+              pestanya === 'ubicacio' ? 'location' : null
+            "
+          >
+            Ubicació
+          </a>
+
+          <a
+            [routerLink]="['/animals', seleccionat.id]"
+            [queryParams]="{ tab: 'data' }"
+            queryParamsHandling="merge"
+            [class.activa]="pestanya === 'data'"
+            [attr.aria-current]="
+              pestanya === 'data' ? 'location' : null
+            "
+          >
+            Data d’arribada
+          </a>
+        </nav>
+
+        <div aria-live="polite">
+          @if (pestanya === 'detall') {
+            <h4>Descripció i edat</h4>
+            <p>{{ seleccionat.descripcio }}</p>
+
+            <p>
+              Edat: {{ seleccionat.edat }}
+              @if (seleccionat.edat === 1) {
+                any
+              } @else {
+                anys
+              }
+            </p>
+
+            @if (seleccionat.destacat) {
+              <p>
+                Adopció destacada: ajuda’ns a trobar-li una família.
+              </p>
+            }
+          } @else if (pestanya === 'ubicacio') {
+            <h4>Ubicació</h4>
+            <p>{{ seleccionat.ubicacio }}</p>
+          } @else {
+            <h4>Data d’arribada</h4>
+            <p>
+              {{ seleccionat.dataArribada | date:'dd/MM/yyyy' }}
+            </p>
+          }
+        </div>
+      </article>
+    }
+  }
+</section>

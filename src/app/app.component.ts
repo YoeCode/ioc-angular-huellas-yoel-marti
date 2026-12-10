@@ -1,89 +1,43 @@
-import { ChangeDetectorRef, Component, inject } from '@angular/core';
-import { DatePipe } from '@angular/common';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-
-import { Animal, FiltresAnimals } from './models/animal.model';
-import { AnimalsService } from './services/animals.service';
-
-import { LlistaAnimalsComponent } from './components/llista-animals/llista-animals.component';
-import { FiltresAnimalsComponent } from './components/filtres-animals/filtres-animals.component';
-import { EtiquetaEspecieComponent } from './components/etiqueta-especie/etiqueta-especie.component';
-import { NouAnimalComponent } from './components/nou-animal/nou-animal.component';
+import { Component, inject } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
+import {
+  NavigationEnd,
+  Router,
+  RouterLink,
+  RouterLinkActive,
+  RouterOutlet,
+} from '@angular/router';
+import { filter, map } from 'rxjs';
 
 @Component({
   selector: 'app-root',
   standalone: true,
   imports: [
-    DatePipe,
-    LlistaAnimalsComponent,
-    FiltresAnimalsComponent,
-    EtiquetaEspecieComponent,
-    NouAnimalComponent,
+    RouterLink,
+    RouterLinkActive,
+    RouterOutlet,
   ],
   templateUrl: './app.component.html',
   styleUrl: './app.component.scss',
 })
 export class App {
-  private readonly animalsService = inject(AnimalsService);
-  private readonly canviDetector = inject(ChangeDetectorRef);
+  private readonly router = inject(Router);
 
-  public appName = 'Huellas';
-  public animalsVisibles: Animal[] = [];
-  public animalSeleccionat: Animal | null = null;
-  public carregant = true;
-  public missatgeError = '';
+  public readonly appName = 'Huellas';
 
-  public filtresActius: FiltresAnimals = {
-    text: '',
-    categoria: '',
-  };
+  public readonly paginaActual = toSignal(
+    this.router.events.pipe(
+      filter(event => event instanceof NavigationEnd),
+      map(() => {
+        let ruta = this.router.routerState.snapshot.root;
 
-  constructor() {
-    this.animalsService.estat$
-      .pipe(takeUntilDestroyed())
-      .subscribe(estat => {
-        this.carregant = estat.estat === 'carregant';
-        this.missatgeError = '';
-
-        if (estat.estat === 'exit') {
-          this.animalsVisibles = estat.animals;
-
-          if (
-            this.animalSeleccionat
-            && !this.animalsVisibles.some(
-              animal => animal.id === this.animalSeleccionat?.id
-            )
-          ) {
-            this.animalSeleccionat = null;
-          }
-        } else if (estat.estat === 'error') {
-          this.missatgeError = estat.missatge;
-          this.animalsVisibles = [];
-          this.animalSeleccionat = null;
+        while (ruta.firstChild) {
+          ruta = ruta.firstChild;
         }
 
-        this.canviDetector.markForCheck();
-      });
-  }
-
-  public aplicaFiltres(filtres: FiltresAnimals): void {
-    this.filtresActius = {
-      text: filtres.text.trim(),
-      categoria: filtres.categoria,
-    };
-
-    this.animalsService.cercar(this.filtresActius);
-  }
-
-  public reintentar(): void {
-    this.animalsService.reintentar();
-  }
-
-  public selecciona(animal: Animal): void {
-    this.animalSeleccionat = animal;
-  }
-
-  public animalCreat(): void {
-  this.animalsService.reintentar();
-  }
+        return ruta.title ?? 'Huellas';
+      }),
+    ),
+    { initialValue: 'Huellas' },
+  );
 }

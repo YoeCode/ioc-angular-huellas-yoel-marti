@@ -1,190 +1,149 @@
-import { TestBed } from '@angular/core/testing';
-import { BehaviorSubject, of } from 'rxjs';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { Component } from '@angular/core';
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { provideRouter, Router, Routes } from '@angular/router';
+import { beforeEach, describe, expect, it } from 'vitest';
 
 import { App } from './app.component';
-import { Animal } from './models/animal.model';
-import { EstatAnimals } from './models/estat-animals.model';
-import { AnimalsService } from './services/animals.service';
+import { authGuard } from './guards/auth.guard';
+import { AuthService } from './services/auth.service';
 
-const ANIMALS_PROVA: Animal[] = [
+@Component({
+  selector: 'app-pagina-prova',
+  standalone: true,
+  template: '<h2>Pàgina de prova</h2>',
+})
+class PaginaProvaComponent {}
+
+const RUTES_PROVA: Routes = [
   {
-    id: 1,
-    nom: 'Luna',
-    descripcio: 'Gossa tranquil·la i afectuosa.',
-    categoria: 'Gos',
-    dataArribada: '2026-09-12',
-    ubicacio: 'Barcelona',
-    edat: 4,
-    destacat: true,
+    path: '',
+    pathMatch: 'full',
+    redirectTo: 'inici',
   },
   {
-    id: 2,
-    nom: 'Luna Petita',
-    descripcio: 'Gata curiosa que gaudeix explorant.',
-    categoria: 'Gat',
-    dataArribada: '2026-09-18',
-    ubicacio: 'Girona',
-    edat: 2,
+    path: 'inici',
+    title: 'Inici · Huellas',
+    component: PaginaProvaComponent,
+  },
+  {
+    path: 'animals',
+    title: 'Animals · Huellas',
+    component: PaginaProvaComponent,
+  },
+  {
+    path: 'login',
+    title: 'Accés · Huellas',
+    component: PaginaProvaComponent,
+  },
+  {
+    path: 'gestio',
+    canActivate: [authGuard],
+    children: [
+      {
+        path: 'nou',
+        title: 'Nou animal · Huellas',
+        component: PaginaProvaComponent,
+      },
+    ],
+  },
+  {
+    path: '**',
+    redirectTo: 'inici',
   },
 ];
 
-describe('Huellas: component principal', () => {
-  let estat: BehaviorSubject<EstatAnimals>;
-  let servei: {
-    estat$: ReturnType<BehaviorSubject<EstatAnimals>['asObservable']>;
-    cercar: ReturnType<typeof vi.fn>;
-    reintentar: ReturnType<typeof vi.fn>;
-    obtenirAnimals: ReturnType<typeof vi.fn>;
-    crearAnimal: ReturnType<typeof vi.fn>;
-  };
+describe('Huellas: navegació i protecció', () => {
+  let fixture: ComponentFixture<App>;
+  let router: Router;
+  let auth: AuthService;
 
   beforeEach(async () => {
-    estat = new BehaviorSubject<EstatAnimals>({
-      estat: 'carregant',
-    });
-
-    servei = {
-      estat$: estat.asObservable(),
-      cercar: vi.fn(),
-      reintentar: vi.fn(),
-      obtenirAnimals: vi.fn(() => of(ANIMALS_PROVA)),
-      crearAnimal: vi.fn(),
-    };
-
     await TestBed.configureTestingModule({
-      imports: [App],
+      imports: [App, PaginaProvaComponent],
       providers: [
-        { provide: AnimalsService, useValue: servei },
+        provideRouter(RUTES_PROVA),
       ],
     }).compileComponents();
+
+    router = TestBed.inject(Router);
+    auth = TestBed.inject(AuthService);
+
+    fixture = TestBed.createComponent(App);
+    fixture.detectChanges();
+
+    await router.navigateByUrl('/inici');
+    await fixture.whenStable();
   });
 
-  it('mostra càrrega i després els animals rebuts', async () => {
-    const f = TestBed.createComponent(App);
-    await f.whenStable();
-
-    const el = f.nativeElement as HTMLElement;
-
-    expect(el.textContent).toContain('Carregant animals');
-    expect(el.querySelectorAll('app-targeta-animal').length).toBe(0);
-
-    estat.next({
-      estat: 'exit',
-      animals: ANIMALS_PROVA,
-    });
-    await f.whenStable();
+  it('mostra Huellas, quatre destinacions i la pàgina navegada', () => {
+    const el = fixture.nativeElement as HTMLElement;
 
     expect(el.querySelector('h1')?.textContent).toContain('Huellas');
-    expect(el.querySelectorAll('app-targeta-animal').length).toBe(2);
-    expect(el.querySelector('.resultats')?.textContent)
-      .toContain('2 resultats');
+
+    const enllacos = Array.from(
+      el.querySelectorAll('nav[aria-label="Navegació principal"] a'),
+    );
+
+    expect(enllacos.map(a => a.textContent?.trim())).toEqual([
+      'Inici',
+      'Animals',
+      'Gestió',
+      'Accés',
+    ]);
+
+    expect(el.querySelector('main h2')?.textContent)
+      .toContain('Pàgina de prova');
   });
 
-  it('envia els criteris al servei amb el text retallat', async () => {
-    const f = TestBed.createComponent(App);
-    await f.whenStable();
+  it('actualitza l’indicador i marca la ruta activa', async () => {
+    await router.navigateByUrl('/animals');
+    await fixture.whenStable();
 
-    f.componentInstance.aplicaFiltres({
-      text: ' LUNA ',
-      categoria: 'Gat',
-    });
+    const el = fixture.nativeElement as HTMLElement;
 
-    expect(servei.cercar).toHaveBeenCalledWith({
-      text: 'LUNA',
-      categoria: 'Gat',
-    });
+    expect(fixture.componentInstance.paginaActual())
+      .toBe('Animals · Huellas');
+
+    expect(el.textContent).toContain('Ets a: Animals · Huellas');
+
+    const actiu = el.querySelector(
+      'nav a[aria-current="page"]',
+    );
+
+    expect(actiu?.textContent?.trim()).toBe('Animals');
+    expect(actiu?.classList.contains('actiu')).toBe(true);
   });
 
-  it('conserva la selecció visible i neteja la que queda exclosa', async () => {
-    const f = TestBed.createComponent(App);
-    await f.whenStable();
+  it('redirigeix una ruta desconeguda a inici', async () => {
+    await router.navigateByUrl('/ruta-inexistent');
+    await fixture.whenStable();
 
-    f.componentInstance.selecciona(ANIMALS_PROVA[0]);
-
-    estat.next({
-      estat: 'exit',
-      animals: [ANIMALS_PROVA[0]],
-    });
-    await f.whenStable();
-
-    expect(f.componentInstance.animalSeleccionat?.id).toBe(1);
-
-    estat.next({
-      estat: 'exit',
-      animals: [ANIMALS_PROVA[1]],
-    });
-    await f.whenStable();
-
-    expect(f.componentInstance.animalSeleccionat).toBeNull();
+    expect(router.url).toBe('/inici');
   });
 
-  it('propaga el clic de la targeta i mostra la data formatada', async () => {
-    const f = TestBed.createComponent(App);
-    await f.whenStable();
+  it('redirigeix al login amb returnUrl si no hi ha sessió', async () => {
+    await router.navigateByUrl('/gestio/nou');
+    await fixture.whenStable();
 
-    estat.next({
-      estat: 'exit',
-      animals: ANIMALS_PROVA,
-    });
-    await f.whenStable();
+    const url = router.parseUrl(router.url);
 
-    const el = f.nativeElement as HTMLElement;
-    const boto = el.querySelector(
-      'app-targeta-animal button',
-    ) as HTMLButtonElement;
+    expect(url.root.children['primary'].segments[0].path)
+      .toBe('login');
 
-    boto.click();
-    await f.whenStable();
-
-    expect(f.componentInstance.animalSeleccionat?.nom).toBe('Luna');
-    expect(el.querySelector('aside')?.textContent)
-      .toContain('12/09/2026');
-    expect(boto.getAttribute('aria-pressed')).toBe('true');
+    expect(url.queryParams['returnUrl']).toBe('/gestio/nou');
+    expect(auth.usuari()).toBeNull();
   });
 
-  it('mostra estat buit quan el servei retorna una llista buida', async () => {
-    const f = TestBed.createComponent(App);
-    await f.whenStable();
-
-    estat.next({
-      estat: 'exit',
-      animals: [],
-    });
-    await f.whenStable();
-
-    const el = f.nativeElement as HTMLElement;
-
+  it('permet entrar a gestió amb una sessió vàlida', async () => {
     expect(
-      el.querySelector('section[aria-label="Llistat d’animals"]')
-        ?.textContent,
-    ).toContain('No hi ha resultats');
+      auth.iniciarSessio('admin', 'huellas123'),
+    ).toBe(true);
 
-    expect(el.querySelector('.resultats')?.textContent)
-      .toContain('0 resultats');
-  });
+    await router.navigateByUrl('/gestio/nou');
+    await fixture.whenStable();
 
-  it('mostra l’error i delega el reintent al servei', async () => {
-    const f = TestBed.createComponent(App);
-    await f.whenStable();
-
-    estat.next({
-      estat: 'error',
-      missatge: 'API no disponible',
-    });
-    await f.whenStable();
-
-    const el = f.nativeElement as HTMLElement;
-
-    expect(el.textContent).toContain('API no disponible');
-    expect(el.querySelectorAll('app-targeta-animal').length).toBe(0);
-
-    const boto = Array.from(el.querySelectorAll('button'))
-      .find(element => element.textContent?.trim() === 'Reintentar');
-
-    expect(boto).toBeDefined();
-    boto!.click();
-
-    expect(servei.reintentar).toHaveBeenCalledTimes(1);
+    expect(router.url).toBe('/gestio/nou');
+    expect(fixture.componentInstance.paginaActual())
+      .toBe('Nou animal · Huellas');
   });
 });
